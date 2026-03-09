@@ -276,11 +276,7 @@ def serve_plot(filename):
 #  MAIN
 # ─────────────────────────────────────────────
 
-if __name__ == '__main__':
-    os.makedirs('static/plots', exist_ok=True)
-    print("\n" + "="*60)
-    print("  AI-Based Delivery Route Cost Optimizer")
-    print("  BTech CSE Major Project")
-    print("  Flask Server starting on http://localhost:5000")
-    print("="*60 + "\n")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+if __name__ == "__main__":
+    import os
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
