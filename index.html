@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Delivery Route Cost Optimizer </title>
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --card: #1a1a2e;
+      --border: #2d2d44;
+      --primary: #00d4aa;
+      --accent: #7c3aed;
+      --danger: #e74c3c;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --success: #2ecc71;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #0d1b2a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 700;
+    }
+    header p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px 32px; }
+
+    .grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      color: var(--primary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h2::before { content: '▶'; font-size: 0.7rem; }
+
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      background: #0f0f1a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+    input:focus { border-color: var(--primary); outline: none; }
+
+    .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+    .location-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .location-row input { margin-bottom: 0; flex: 1; }
+    .del-btn {
+      background: none;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .metric {
+      background: #0f0f1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+    }
+    .metric .val { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+    .metric .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    .plot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .plot-card {
+      background: #0f0f1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .plot-card .plot-title {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .plot-card img { width: 100%; display: block; }
+
+    .math-block {
+      background: #0a0a14;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+    }
+    .math-block h4 { color: var(--accent); margin-bottom: 8px; font-size: 0.82rem; }
+    .math-block pre {
+      color: #a5f3fc;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+    }
+
+    .route-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .route-table th {
+      background: #0a0a14;
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .route-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #1e1e30;
+    }
+    .route-table tr:hover td { background: #1e1e30; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-optimal { background: #0d3321; color: var(--success); }
+    .badge-infeasible { background: #3b0d0d; color: var(--danger); }
+
+    #loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+    }
+    #error-panel code {
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.85em;
+      background: #0a0a14;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .feasible-yes { color: var(--success); font-weight: 600; }
+    .feasible-no { color: var(--danger); font-weight: 600; }
+
+    .comparison-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .info-card { background: #0a0a14; border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .info-card h4 { color: var(--primary); font-size: 0.82rem; margin-bottom: 10px; }
+    .info-card .kv { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; }
+    .info-card .kv span:first-child { color: var(--muted); }
+    .info-card .kv span:last-child { font-family: monospace; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚛 AI-Based Delivery Route Cost Optimizer</h1>
+  <p>    Multivariable Optimization · C(x,y,z) = ax + by + cz</p>
+</header>
+
+<div class="container">
+  <div class="grid-2">
+
+    <!-- LEFT PANEL: INPUTS -->
+    <div>
+      <div class="card">
+        <h2>Delivery Locations</h2>
+        <div id="location-list"></div>
+        <button class="btn btn-secondary" onclick="addLocation()">+ Add Location</button>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Cost Parameters</h2>
+        <div class="param-grid">
+          <div>
+            <label>a — Cost/km (₹)</label>
+            <input type="number" id="param-a" value="1.5" step="0.1" min="0.1">
+          </div>
+          <div>
+            <label>b — Cost/litre (₹)</label>
+            <input type="number" id="param-b" value="2.0" step="0.1" min="0.1">
+          </div>
+          <div>
+            <label>c — Cost/hour (₹)</label>
+            <input type="number" id="param-c" value="3.0" step="0.1" min="0.1">
+          </div>
+          <div>
+            <label>y_max — Max Fuel (L)</label>
+            <input type="number" id="param-ymax" value="50" step="1" min="1">
+          </div>
+          <div>
+            <label>z_max — Max Time (h)</label>
+            <input type="number" id="param-zmax" value="8" step="0.5" min="0.5">
+          </div>
+          <div>
+            <label>Fuel Efficiency (km/L)</label>
+            <input type="number" id="param-fe" value="12" step="0.5" min="1">
+          </div>
+          <div style="grid-column:span 2">
+            <label>Avg Speed (km/h)</label>
+            <input type="number" id="param-speed" value="35" step="1" min="5">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="runOptimization()">
+          ⚡ Optimize Route
+        </button>
+        <button class="btn btn-secondary" onclick="runDemo()">
+          🗺️ Load Sample Delhi Data
+        </button>
+      </div>
+
+      <!-- MATH SUMMARY CARD -->
+      <div class="card" id="math-summary" style="margin-top:16px;display:none">
+        <h2>Mathematical Summary</h2>
+        <div class="math-block">
+          <h4>Objective Function</h4>
+          <pre id="math-objective">C(x,y,z) = a·x + b·y + c·z</pre>
+        </div>
+        <div class="math-block">
+          <h4>Gradient Vector</h4>
+          <pre id="math-gradient">∇C = [a, b, c]</pre>
+        </div>
+        <div class="math-block">
+          <h4>KKT Multipliers</h4>
+          <pre id="math-kkt">λ₁ = -b (fuel shadow price)
+λ₂ = -c (time shadow price)</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: RESULTS -->
+    <div>
+      <div id="loading">
+        <div class="spinner"></div>
+        <p>Running optimization pipeline...</p>
+      </div>
+
+      <div id="results-panel" style="display:none">
+        <div class="tab-bar">
+          <div class="tab active" onclick="showTab('tab-overview', this)">Overview</div>
+          <div class="tab" onclick="showTab('tab-plots', this)">Visualizations</div>
+          <div class="tab" onclick="showTab('tab-math', this)">Math Analysis</div>
+          <div class="tab" onclick="showTab('tab-routes', this)">All Routes</div>
+        </div>
+
+        <!-- OVERVIEW TAB -->
+        <div id="tab-overview" class="tab-content active">
+          <div class="metric-grid">
+            <div class="metric">
+              <div class="val" id="met-cost">—</div>
+              <div class="lbl">Min Cost (₹)</div>
+            </div>
+            <div class="metric">
+              <div class="val" id="met-dist">—</div>
+              <div class="lbl">Distance (km)</div>
+            </div>
+            <div class="metric">
+              <div class="val" id="met-fuel">—</div>
+              <div class="lbl">Fuel (litres)</div>
+            </div>
+            <div class="metric">
+              <div class="val" id="met-time">—</div>
+              <div class="lbl">Time (hours)</div>
+            </div>
+            <div class="metric">
+              <div class="val" id="met-routes">—</div>
+              <div class="lbl">Routes Evaluated</div>
+            </div>
+            <div class="metric">
+              <div class="val" id="met-feasible">—</div>
+              <div class="lbl">Feasible</div>
+            </div>
+          </div>
+
+          <div class="comparison-row">
+            <div class="info-card">
+              <h4>✅ Optimal Route (Brute Force)</h4>
+              <div id="optimal-details"></div>
+            </div>
+            <div class="info-card">
+              <h4>🟡 Greedy Heuristic Route</h4>
+              <div id="greedy-details"></div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h4>🔬 SciPy SLSQP Result (Continuous Relaxation)</h4>
+            <div id="scipy-details" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"></div>
+          </div>
+
+          <div class="math-block" style="margin-top:16px">
+            <h4>Optimal Route Sequence</h4>
+            <pre id="route-sequence">—</pre>
+          </div>
+        </div>
+
+        <!-- PLOTS TAB -->
+        <div id="tab-plots" class="tab-content">
+          <div class="plot-grid" id="plot-grid"></div>
+        </div>
+
+        <!-- MATH ANALYSIS TAB -->
+        <div id="tab-math" class="tab-content">
+          <div id="math-analysis-content"></div>
+        </div>
+
+        <!-- ALL ROUTES TAB -->
+        <div id="tab-routes" class="tab-content">
+          <p style="color:var(--muted);font-size:0.83rem;margin-bottom:12px">
+            All evaluated route permutations, sorted by cost.
+          </p>
+          <table class="route-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Route</th>
+                <th>Distance (km)</th>
+                <th>Fuel (L)</th>
+                <th>Time (h)</th>
+                <th>Cost (₹)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="routes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="error-panel" style="display:none;background:#1a0d0d;border:1px solid var(--danger);border-radius:10px;padding:24px 28px;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--danger);margin-bottom:8px">⚠️ Error</div>
+            <div id="error-message" style="color:#f8a0a0;font-size:0.88rem;line-height:1.6"></div>
+          </div>
+          <button onclick="hideError()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;padding:0 0 0 16px">✕</button>
+        </div>
+      </div>
+
+      <div id="placeholder" class="card" style="text-align:center;padding:60px">
+        <p style="font-size:3rem">🗺️</p>
+        <p style="color:var(--muted);margin-top:12px">
+          Enter delivery locations and click <strong style="color:var(--primary)">Optimize Route</strong>
+        </p>
+        <p style="color:var(--border);font-size:0.8rem;margin-top:8px">
+          C(x,y,z) = a·x + b·y + c·z subject to y ≤ y_max, z ≤ z_max
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Default locations (Delhi NCR) ──
+const defaultLocations = [
+  { name: "Depot (Warehouse)",  lat: 28.6139, lon: 77.2090 },
+  { name: "Customer A",         lat: 28.7041, lon: 77.1025 },
+  { name: "Customer B",         lat: 28.5355, lon: 77.3910 },
+  { name: "Customer C",         lat: 28.4595, lon: 77.0266 },
+  { name: "Customer D",         lat: 28.6304, lon: 77.3798 },
+  { name: "Customer E",         lat: 28.5672, lon: 77.3219 },
+];
+
+let locationCount = 0;
+
+// ── API Base URL Detection ──
+// When served by Flask directly, use relative URLs.
+// When opened as file://, probe common localhost ports until one responds.
+let API_BASE = '';
+let _serverFound = false;
+
+const FLASK_PORTS = [5000, 8000, 8080, 3000];
+
+async function detectFlaskServer() {
+  // Always attempt to locate a Flask backend by probing known ports on
+  // localhost.  The prior implementation assumed that any non-"file:" page
+  // was being served by Flask itself, which breaks when using a dev server
+  // (e.g. VS Code Live Server) on a different port.  In that case the
+  // requests were sent to the wrong origin and resulted in HTTP 405 errors.
+
+  showBanner('searching');
+
+  for (const port of FLASK_PORTS) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        signal: AbortSignal.timeout(1500)
+      });
+      if (res.ok) {
+        API_BASE = `http://127.0.0.1:${port}`;
+        _serverFound = true;
+        showBanner('connected', port);
+        return;
+      }
+    } catch (_) { /* port not responding */ }
+  }
+
+  // If we reach here we didn't find a Flask server on any of the ports.
+  _serverFound = false;
+  showBanner('not_found');
+}
+
+function showBanner(state, port) {
+  let banner = document.getElementById('server-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'server-banner';
+    banner.style.cssText = `
+      position:sticky; top:0; z-index:1000;
+      padding:10px 32px; font-size:0.85rem;
+      display:flex; align-items:center; justify-content:space-between;
+      transition: background 0.3s;
+    `;
+    document.body.insertBefore(banner, document.body.firstChild);
+  }
+
+  const msgs = {
+    searching: {
+      bg: '#1a1a2e',
+      border: '1px solid #2d2d44',
+      html: `<span>🔍 Searching for Flask server on ports ${FLASK_PORTS.join(', ')}…</span>`
+    },
+    connected: {
+      bg: '#0d2b1a',
+      border: '1px solid #2ecc71',
+      html: `<span>✅ Connected to Flask at <code style="color:#00d4aa">http://127.0.0.1:${port}</code></span>
+             <button onclick="hideBanner()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem">✕</button>`
+    },
+    not_found: {
+      bg: '#2a0d0d',
+      border: '1px solid #e74c3c',
+      html: `<span>⚠️ Flask server not found on ports ${FLASK_PORTS.join(', ')}.
+               Run <code style="background:#1a0808;padding:2px 6px;border-radius:4px;color:#f39c12">python app.py</code>
+               in your project folder, then
+               <a href="javascript:location.reload()" style="color:#00d4aa;text-decoration:underline">reload this page</a>.
+             </span>
+             <button onclick="hideBanner()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem">✕</button>`
+    }
+  };
+
+  const cfg = msgs[state];
+  banner.style.background = cfg.bg;
+  banner.style.borderBottom = cfg.border;
+  banner.innerHTML = cfg.html;
+}
+
+function hideBanner() {
+  const b = document.getElementById('server-banner');
+  if (b) b.style.display = 'none';
+}
+
+function showError(message) {
+  const panel = document.getElementById('error-panel');
+  const msg   = document.getElementById('error-message');
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'none';
+  msg.innerHTML = message;
+  panel.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('error-panel').style.display = 'none';
+}
+
+function addLocation(name='', lat='', lon='') {
+  const div = document.createElement('div');
+  div.className = 'location-row';
+  div.id = `loc-${locationCount}`;
+  div.innerHTML = `
+    <input type="text" placeholder="Location name" value="${name}" class="loc-name">
+    <input type="number" placeholder="Lat" step="0.0001" value="${lat}" class="loc-lat" style="max-width:90px">
+    <input type="number" placeholder="Lon" step="0.0001" value="${lon}" class="loc-lon" style="max-width:90px">
+    <button class="del-btn" onclick="removeLocation('loc-${locationCount}')">✕</button>
+  `;
+  document.getElementById('location-list').appendChild(div);
+  locationCount++;
+}
+
+function removeLocation(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function getLocations() {
+  const rows = document.getElementById('location-list').querySelectorAll('.location-row');
+  const locs = {};
+  rows.forEach(row => {
+    const name = row.querySelector('.loc-name').value.trim();
+    const lat  = parseFloat(row.querySelector('.loc-lat').value);
+    const lon  = parseFloat(row.querySelector('.loc-lon').value);
+    if (name && !isNaN(lat) && !isNaN(lon)) locs[name] = [lat, lon];
+  });
+  return locs;
+}
+
+function getParams() {
+  return {
+    a:    parseFloat(document.getElementById('param-a').value),
+    b:    parseFloat(document.getElementById('param-b').value),
+    c:    parseFloat(document.getElementById('param-c').value),
+    y_max: parseFloat(document.getElementById('param-ymax').value),
+    z_max: parseFloat(document.getElementById('param-zmax').value),
+    fuel_efficiency: parseFloat(document.getElementById('param-fe').value),
+    avg_speed: parseFloat(document.getElementById('param-speed').value),
+  };
+}
+
+function showTab(id, tabEl) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  tabEl.classList.add('active');
+}
+
+async function runOptimization() {
+  const locations = getLocations();
+  if (Object.keys(locations).length < 2) {
+    showError('Please add at least <strong>2 delivery locations</strong> before optimizing.');
+    return;
+  }
+  if (!_serverFound) {
+    showBanner('not_found');
+    showError(`Flask server is not reachable.<br><br>
+      Run <code style="background:#1a1a2e;padding:3px 8px;border-radius:4px;color:#f39c12">python app.py</code>
+      in your project directory, then
+      <a href="javascript:location.reload()" style="color:#00d4aa">reload this page</a>.`);
+    return;
+  }
+  const body = { locations, ...getParams() };
+  await fetchAndRender('/optimize', body);
+}
+
+async function runDemo() {
+  document.getElementById('location-list').innerHTML = '';
+  locationCount = 0;
+  defaultLocations.forEach(l => addLocation(l.name, l.lat, l.lon));
+  if (!_serverFound) {
+    showBanner('not_found');
+    showError(`Flask server is not reachable.<br><br>
+      Run <code style="background:#1a1a2e;padding:3px 8px;border-radius:4px;color:#f39c12">python app.py</code>
+      in your project directory, then
+      <a href="javascript:location.reload()" style="color:#00d4aa">reload this page</a>.`);
+    return;
+  }
+  const body = { locations: getLocations(), ...getParams() };
+  await fetchAndRender('/optimize', body);
+}
+
+async function fetchAndRender(url, body) {
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('error-panel').style.display = 'none';
+
+  try {
+    const endpoint = `${API_BASE}${url}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(`HTTP ${res.status}: ${errData.error || res.statusText}`);
+    }
+    const data = await res.json();
+    if (data.error) {
+      showError(`<strong>Server error:</strong> ${data.error}
+        ${data.traceback ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:#94a3b8">Show traceback</summary>
+        <pre style="font-size:0.75rem;margin-top:8px;color:#e74c3c;overflow:auto">${data.traceback}</pre></details>` : ''}`);
+      return;
+    }
+    hideError();
+    renderResults(data, body);
+  } catch(e) {
+    let msg = e.message || String(e);
+    if (e.name === 'TimeoutError' || msg.includes('timeout')) {
+      msg = 'Request timed out after 30s. The optimization may be running on a large dataset — try fewer locations.';
+    } else if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('ERR_CONNECTION_REFUSED')) {
+      msg = `Cannot reach Flask at <code>${API_BASE || 'server'}</code>.<br>
+        Ensure <code style="color:#f39c12">python app.py</code> is running, then
+        <a href="javascript:location.reload()" style="color:#00d4aa">reload this page</a>.`;
+      _serverFound = false;
+      showBanner('not_found');
+    }
+    showError(msg);
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+function renderResults(data, params) {
+  document.getElementById('placeholder').style.display = 'none';
+  const opt = data.optimal_result;
+  const greedy = data.greedy_result;
+  const scipy = data.scipy_result;
+  const math = data.math_report;
+
+  // Metrics
+  document.getElementById('met-cost').textContent = '₹' + opt.cost;
+  document.getElementById('met-dist').textContent = opt.distance_km;
+  document.getElementById('met-fuel').textContent = opt.fuel_litres;
+  document.getElementById('met-time').textContent = opt.time_hours;
+  document.getElementById('met-routes').textContent = data.total_routes_evaluated || '—';
+  document.getElementById('met-feasible').textContent = opt.feasible ? '✅ Yes' : '❌ No';
+
+  // Route sequence
+  document.getElementById('route-sequence').textContent =
+    opt.route_keys ? opt.route_keys.join(' → ') : 'N/A';
+
+  // Details
+  renderInfoCard('optimal-details', opt);
+  renderInfoCard('greedy-details', greedy);
+
+  // SciPy
+  const sd = document.getElementById('scipy-details');
+  sd.innerHTML = '';
+  const scipy_infeasible = scipy.scipy_success === false && scipy.cost_optimal === null;
+  [
+    ['Speed (km/h)', scipy.v_optimal_kmh ?? '—'],
+    ['Efficiency (km/L)', scipy.e_optimal_kml ?? '—'],
+    ['Distance (km)', scipy.x_distance_km],
+    ['Fuel (litres)', scipy.y_optimal_litres ?? '—'],
+    ['Time (hours)', scipy.z_optimal_hours ?? '—'],
+    ['Min Cost (₹)', scipy.cost_optimal ?? '—'],
+    ['Success', scipy.scipy_success ? '✅' : '❌ Infeasible'],
+    ['Iterations', scipy.iterations]
+  ].forEach(([k,v]) => {
+    sd.innerHTML += `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  });
+  if (scipy_infeasible) {
+    sd.innerHTML += `<div style="color:var(--danger);font-size:0.8rem;margin-top:8px">${scipy.scipy_message}</div>`;
+  }
+
+  // Math analysis
+  updateMathSummary(params, math);
+  renderMathAnalysis(math);
+
+  // Plots
+  renderPlots(data.plots);
+
+  // All routes table
+  renderRoutesTable(data.all_routes);
+
+  document.getElementById('results-panel').style.display = 'block';
+}
+
+function renderInfoCard(id, r) {
+  const el = document.getElementById(id);
+  el.innerHTML = `
+    <div class="kv"><span>Distance</span><span>${r.distance_km} km</span></div>
+    <div class="kv"><span>Fuel</span><span>${r.fuel_litres} L</span></div>
+    <div class="kv"><span>Time</span><span>${r.time_hours} h</span></div>
+    <div class="kv"><span>Cost</span><span style="color:var(--primary);font-weight:700">₹${r.cost}</span></div>
+    <div class="kv"><span>Feasible</span><span class="${r.feasible ? 'feasible-yes' : 'feasible-no'}">${r.feasible ? '✅ Yes' : '❌ No'}</span></div>
+  `;
+}
+
+function updateMathSummary(params, math) {
+  document.getElementById('math-objective').textContent =
+    `C(x,y,z) = ${params.a}x + ${params.b}y + ${params.c}z`;
+  document.getElementById('math-gradient').textContent =
+    `∇C = [${params.a}, ${params.b}, ${params.c}]`;
+  document.getElementById('math-kkt').textContent =
+    `λ₁ = -b = -${params.b} (fuel shadow price)\nλ₂ = -c = -${params.c} (time shadow price)`;
+  document.getElementById('math-summary').style.display = 'block';
+}
+
+function renderMathAnalysis(math) {
+  const el = document.getElementById('math-analysis-content');
+  el.innerHTML = `
+    <div class="math-block">
+      <h4>Step 1 — Cost Function Evaluation</h4>
+      <pre>C(${math.input['x (km)']}, ${math.input['y (litres)']}, ${math.input['z (hours)']})
+= ${math.coefficients.a} × ${math.input['x (km)']} + ${math.coefficients.b} × ${math.input['y (litres)']} + ${math.coefficients.c} × ${math.input['z (hours)']}
+= ${math['cost C(x,y,z)']}</pre>
+    </div>
+    <div class="math-block">
+      <h4>Step 2 — Gradient Vector (Partial Derivatives)</h4>
+      <pre>∂C/∂x = a = ${math.coefficients.a}    (cost sensitivity to distance)
+∂C/∂y = b = ${math.coefficients.b}    (cost sensitivity to fuel)
+∂C/∂z = c = ${math.coefficients.c}    (cost sensitivity to time)
+
+∇C(x,y,z) = [${math['gradient ∇C'].join(', ')}]
+
+Interpretation: Each unit increase in distance costs ₹${math.coefficients.a},
+each litre of extra fuel costs ₹${math.coefficients.b},
+each extra hour costs ₹${math.coefficients.c}.</pre>
+    </div>
+    <div class="math-block">
+      <h4>Step 3 — Lagrangian & KKT Conditions</h4>
+      <pre>L(x,y,z,λ₁,λ₂) = C(x,y,z) + λ₁(y - y_max) + λ₂(z - z_max)
+
+KKT Stationarity:
+  ∂L/∂x = ${math.coefficients.a} = 0        → no finite interior minimum (linear)
+  ∂L/∂y = ${math.coefficients.b} + λ₁ = 0  → λ₁ = -${math.coefficients.b}
+  ∂L/∂z = ${math.coefficients.c} + λ₂ = 0  → λ₂ = -${math.coefficients.c}
+
+Shadow Prices:
+  λ₁ = ${math['lagrange multipliers (KKT)']['lambda1 (fuel shadow price)']}  → Relaxing fuel by 1L reduces cost by ₹${Math.abs(math['lagrange multipliers (KKT)']['lambda1 (fuel shadow price)'])}
+  λ₂ = ${math['lagrange multipliers (KKT)']['lambda2 (time shadow price)']}  → Relaxing time by 1h reduces cost by ₹${Math.abs(math['lagrange multipliers (KKT)']['lambda2 (time shadow price)'])}
+
+Complementary Slackness:
+  λ₁(y - y_max) = 0  and  λ₂(z - z_max) = 0</pre>
+    </div>
+    <div class="math-block">
+      <h4>Step 4 — Hessian Matrix & Extreme Point Classification</h4>
+      <pre>H = [[∂²C/∂x², ∂²C/∂x∂y, ∂²C/∂x∂z],
+     [∂²C/∂y∂x, ∂²C/∂y², ∂²C/∂y∂z],
+     [∂²C/∂z∂x, ∂²C/∂z∂y, ∂²C/∂z²]]
+  = [[0, 0, 0],
+     [0, 0, 0],
+     [0, 0, 0]]
+
+Classification: ${math['hessian classification']}
+
+Conclusion: C(x,y,z) is linear — no isolated critical points.
+The minimum is attained at a VERTEX of the feasible polytope.
+This is the fundamental theorem of linear programming.
+
+Eigenvalues of H: ${math['hessian eigenvalues'].map(v => v.toFixed(4)).join(', ')}</pre>
+    </div>
+    <div class="math-block">
+      <h4>Step 5 — Constraint Feasibility Check</h4>
+      <pre>Fuel constraint:  y = ${math.input['y (litres)']} ≤ y_max = ${math.constraints.y_max}  →  ${math.constraints['fuel feasible'] ? '✅ SATISFIED' : '❌ VIOLATED'}
+Time constraint:  z = ${math.input['z (hours)']} ≤ z_max = ${math.constraints.z_max}  →  ${math.constraints['time feasible'] ? '✅ SATISFIED' : '❌ VIOLATED'}
+
+Lagrangian at KKT point: L = ${math['lagrangian value'].toFixed(4)}</pre>
+    </div>
+  `;
+}
+
+function renderPlots(plots) {
+  if (!plots) return;
+  const grid = document.getElementById('plot-grid');
+  grid.innerHTML = '';
+  const titles = {
+    route_map: '1. Optimal Route Map',
+    cost_contour: '2. Cost Contour C(x,y) with ∇C and Constraints',
+    newton_convergence: "3. Newton's Method Convergence",
+    route_comparison: '4. Cost Comparison — All Routes',
+    constraint_surface: '5. 3D Constraint Surface C(x₀,y,z)'
+  };
+  for (const [key, b64] of Object.entries(plots)) {
+    if (!b64) continue;
+    const div = document.createElement('div');
+    div.className = 'plot-card';
+    div.innerHTML = `<div class="plot-title">${titles[key] || key}</div>
+      <img src="data:image/png;base64,${b64}" alt="${key}">`;
+    grid.appendChild(div);
+  }
+}
+
+function renderRoutesTable(routes) {
+  if (!routes || routes.length === 0) {
+    document.getElementById('routes-tbody').innerHTML =
+      '<tr><td colspan="7" style="color:var(--muted);padding:20px">No routes (brute force skipped for large n)</td></tr>';
+    return;
+  }
+  const sorted = [...routes].sort((a, b) => a.cost - b.cost);
+  const minCost = Math.min(...routes.filter(r => r.feasible).map(r => r.cost));
+  let html = '';
+  sorted.forEach((r, i) => {
+    const isOpt = r.feasible && r.cost === minCost;
+    const badge = isOpt
+      ? '<span class="badge badge-optimal">★ OPTIMAL</span>'
+      : r.feasible ? '' : '<span class="badge badge-infeasible">INFEASIBLE</span>';
+    html += `<tr>
+      <td>${i + 1}</td>
+      <td style="font-size:0.78rem">${r.route_keys ? r.route_keys.join(' → ') : r.route_indices.join(' → ')}</td>
+      <td>${r.distance_km}</td>
+      <td>${r.fuel_litres}</td>
+      <td>${r.time_hours}</td>
+      <td style="font-weight:700;${isOpt ? 'color:var(--success)' : ''}">₹${r.cost}</td>
+      <td>${badge}</td>
+    </tr>`;
+  });
+  document.getElementById('routes-tbody').innerHTML = html;
+}
+
+// ── Init ──
+defaultLocations.forEach(l => addLocation(l.name, l.lat, l.lon));
+detectFlaskServer();
+</script>
+</body>
+</html>
