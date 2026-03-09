@@ -439,7 +439,7 @@ let locationCount = 0;
 // ── API Base URL Detection ──
 // When served by Flask directly, use relative URLs.
 // When opened as file://, probe common localhost ports until one responds.
-let API_BASE = '';
+let API_BASE = "https://ai-cost-optimizer.onrender.com";
 let _serverFound = false;
 
 const FLASK_PORTS = [5000, 8000, 8080, 3000];
